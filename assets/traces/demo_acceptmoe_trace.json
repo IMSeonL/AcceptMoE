@@ -1,0 +1,265 @@
+{
+  "mode": "live_capture",
+  "captured_at_utc": "2026-12-12T21:05:28.730910+00:00",
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "served_model": "Qwen3-30B-A3B-Instruct-2507",
+  "prompt": "Write a concise, well-documented O(n) Python function longest_balanced_subarray(nums) that returns the length of the longest contiguous subarray with an equal number of even and odd integers, followed by two short assert self-tests.",
+  "max_tokens": 256,
+  "elapsed_s": 5.1871,
+  "n_tokens": 256,
+  "tok_s": 49.353,
+  "token_count_source": "server_usage",
+  "events": [
+    {
+      "t": 0.607,
+      "text": "```"
+    },
+    {
+      "t": 0.7082,
+      "text": "python\ndef longest_bal"
+    },
+    {
+      "t": 0.8068,
+      "text": "anced_subarray(nums):\n   "
+    },
+    {
+      "t": 0.905,
+      "text": " \"\"\"\n    Returns the length of"
+    },
+    {
+      "t": 0.9943,
+      "text": " the longest contiguous subarray with"
+    },
+    {
+      "t": 1.0958,
+      "text": " an equal number of even and"
+    },
+    {
+      "t": 1.1697,
+      "text": " odd integers.\n    \n    Approach"
+    },
+    {
+      "t": 1.2878,
+      "text": ":\n    - Use"
+    },
+    {
+      "t": 1.3716,
+      "text": " a running balance"
+    },
+    {
+      "t": 1.4651,
+      "text": ": +"
+    },
+    {
+      "t": 1.5633,
+      "text": "1 for odd numbers,"
+    },
+    {
+      "t": 1.6643,
+      "text": " -1 for even numbers.\n"
+    },
+    {
+      "t": 1.74,
+      "text": "    - If the"
+    },
+    {
+      "t": 1.8219,
+      "text": " same balance occurs at two"
+    },
+    {
+      "t": 1.9097,
+      "text": " different indices,"
+    },
+    {
+      "t": 1.9695,
+      "text": " the subarray between"
+    },
+    {
+      "t": 2.04,
+      "text": " them has equal ev"
+    },
+    {
+      "t": 2.1337,
+      "text": "ens and odds.\n    -"
+    },
+    {
+      "t": 2.2099,
+      "text": " Use a dictionary to store"
+    },
+    {
+      "t": 2.2797,
+      "text": " the first occurrence of"
+    },
+    {
+      "t": 2.356,
+      "text": " each balance to maximize"
+    },
+    {
+      "t": 2.4328,
+      "text": " length.\n    \n    Time Complexity"
+    },
+    {
+      "t": 2.5463,
+      "text": ": O(n) - single"
+    },
+    {
+      "t": 2.6106,
+      "text": " pass through the array.\n"
+    },
+    {
+      "t": 2.7026,
+      "text": "    Space Complexity: O(n"
+    },
+    {
+      "t": 2.7905,
+      "text": ") - for the balance"
+    },
+    {
+      "t": 2.8621,
+      "text": " dictionary in"
+    },
+    {
+      "t": 2.9443,
+      "text": " worst case.\n    \n    Args"
+    },
+    {
+      "t": 3.041,
+      "text": ":\n        nums (List[int"
+    },
+    {
+      "t": 3.1159,
+      "text": "]): List of integers\n        \n   "
+    },
+    {
+      "t": 3.1937,
+      "text": " Returns:\n        int: Length"
+    },
+    {
+      "t": 3.2798,
+      "text": " of longest balanced subarray ("
+    },
+    {
+      "t": 3.3926,
+      "text": "equal even"
+    },
+    {
+      "t": 3.4703,
+      "text": "/odd count)\n    \"\"\"\n"
+    },
+    {
+      "t": 3.5729,
+      "text": "    if not nums:\n       "
+    },
+    {
+      "t": 3.6672,
+      "text": " return 0\n    \n    #"
+    },
+    {
+      "t": 3.7592,
+      "text": " balance"
+    },
+    {
+      "t": 3.8413,
+      "text": ": +1 for odd"
+    },
+    {
+      "t": 3.942,
+      "text": ", -1 for even\n"
+    },
+    {
+      "t": 4.0359,
+      "text": "    # balance "
+    },
+    {
+      "t": 4.1055,
+      "text": "0 means equal"
+    },
+    {
+      "t": 4.1975,
+      "text": " evens and odds from start"
+    },
+    {
+      "t": 4.2677,
+      "text": "\n    balance = 0"
+    },
+    {
+      "t": 4.3457,
+      "text": "\n    first_occurrence ="
+    },
+    {
+      "t": 4.4226,
+      "text": " {0: -"
+    },
+    {
+      "t": 4.4955,
+      "text": "1}  # Initialize"
+    },
+    {
+      "t": 4.5867,
+      "text": " with balance"
+    },
+    {
+      "t": 4.656,
+      "text": " 0 at index -"
+    },
+    {
+      "t": 4.7387,
+      "text": "1\n    max_length ="
+    },
+    {
+      "t": 4.8321,
+      "text": " 0\n    \n    for i"
+    },
+    {
+      "t": 4.9261,
+      "text": ", num"
+    },
+    {
+      "t": 5.0102,
+      "text": " in enumerate(nums):\n        #"
+    },
+    {
+      "t": 5.0989,
+      "text": " Update balance\n"
+    },
+    {
+      "t": 5.187,
+      "text": "        balance += 1"
+    }
+  ],
+  "label": "AcceptMoE (Ours)",
+  "sublabel": "Self-sizing + Residency Pruning (offload, X=48)",
+  "recording_setup": {
+    "served_model_raw": "default",
+    "served_model_note": "SGLang echoes the request alias; set to the target checkpoint name loaded by the server",
+    "target_model": "Qwen3-30B-A3B-Instruct-2507",
+    "draft_model": "SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex",
+    "serving_stack": "SGLang 0.5.12.post1",
+    "paper_method": "acceptmoe",
+    "launcher": "scripts/reproduction/runtime.py::boot_physical",
+    "physical_offload": {
+      "master_device": "cpu",
+      "capacity_x": 48,
+      "experts_per_layer": 128,
+      "max_total_tokens": 8192,
+      "stats_mode": "minimum"
+    },
+    "eagle3_tree": {
+      "num_steps": 5,
+      "topk": 10,
+      "num_draft_tokens": 64
+    },
+    "cuda_graph": false,
+    "piecewise_cuda_graph": false,
+    "batch_size": 1,
+    "recording": "single RTX 5090, servers run serially (baseline stopped before AcceptMoE started)",
+    "engagement_gate": {
+      "real_slot_cache_attached": true,
+      "selector_attached": true,
+      "residency_attached": true,
+      "residency_engaged": true,
+      "no_proxy_marker": true
+    },
+    "accept_rates": "data/calibration/qwen3_instruct_tree_5_10_64.json"
+  }
+}

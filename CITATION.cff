@@ -1,0 +1,48 @@
+cff-version: 1.2.0
+title: "AcceptMoE: Commitment-Weighted Self-Sizing Verifier Expert Sets for Efficient MoE Speculative Decoding"
+message: "If you use AcceptMoE in your research, please cite our AAAI 2027 paper."
+type: software
+license: Apache-2.0
+repository-code: "https://github.com/IMSeonL/AcceptMoE"
+authors:
+  - family-names: Liang
+    given-names: Shuang
+    affiliation: Imperial College London
+  - family-names: Chen
+    given-names: Hao (Mark)
+    affiliation: Imperial College London
+  - family-names: Mo
+    given-names: Zhiwen
+    affiliation: Imperial College London
+  - family-names: Wang
+    given-names: Qianzhou
+    affiliation: Imperial College London
+  - family-names: Li
+    given-names: Guoyu
+    affiliation: Imperial College London
+  - family-names: Ma
+    given-names: Lingxiao
+    affiliation: Tile-AI
+  - family-names: Luk
+    given-names: Wayne
+    affiliation: Imperial College London
+preferred-citation:
+  type: conference-paper
+  title: "AcceptMoE: Commitment-Weighted Self-Sizing Verifier Expert Sets for Efficient MoE Speculative Decoding"
+  authors:
+    - family-names: Liang
+      given-names: Shuang
+    - family-names: Chen
+      given-names: Hao (Mark)
+    - family-names: Mo
+      given-names: Zhiwen
+    - family-names: Wang
+      given-names: Qianzhou
+    - family-names: Li
+      given-names: Guoyu
+    - family-names: Ma
+      given-names: Lingxiao
+    - family-names: Luk
+      given-names: Wayne
+  collection-title: "Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)"
+  year: 2027

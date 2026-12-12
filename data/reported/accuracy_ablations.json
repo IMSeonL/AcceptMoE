@@ -1,0 +1,175 @@
+{
+  "schema": "acceptmoe.paper_accuracy_ablation.v1",
+  "component_factorial": {
+    "reference": "ours",
+    "regime": "HBM-resident",
+    "reported_mean_pp": {
+      "anchor_off": -0.81,
+      "norm_off": 0.10,
+      "both_off": -0.89
+    },
+    "pairs": {
+      "instruct/gsm8k": {
+        "ours": 0.9553,
+        "anchor_off": 0.9575,
+        "norm_off": 0.9591,
+        "both_off": 0.9538
+      },
+      "instruct/math500": {
+        "ours": 0.9600,
+        "anchor_off": 0.9620,
+        "norm_off": 0.9680,
+        "both_off": 0.9700
+      },
+      "instruct/humaneval": {
+        "ours": 0.9207,
+        "anchor_off": 0.9024,
+        "norm_off": 0.9024,
+        "both_off": 0.9085
+      },
+      "instruct/mbpp": {
+        "ours": 0.7940,
+        "anchor_off": 0.7920,
+        "norm_off": 0.8040,
+        "both_off": 0.7860
+      },
+      "coder/gsm8k": {
+        "ours": 0.9447,
+        "anchor_off": 0.9416,
+        "norm_off": 0.9462,
+        "both_off": 0.9356
+      },
+      "coder/math500": {
+        "ours": 0.8680,
+        "anchor_off": 0.8820,
+        "norm_off": 0.8600,
+        "both_off": 0.8600
+      },
+      "coder/humaneval": {
+        "ours": 0.9268,
+        "anchor_off": 0.9024,
+        "norm_off": 0.9390,
+        "both_off": 0.8963
+      },
+      "coder/mbpp": {
+        "ours": 0.7820,
+        "anchor_off": 0.7660,
+        "norm_off": 0.7660,
+        "both_off": 0.7500
+      },
+      "gptoss/gsm8k": {
+        "ours": 0.9128,
+        "anchor_off": 0.9113,
+        "norm_off": 0.9136,
+        "both_off": 0.9174
+      },
+      "gptoss/math500": {
+        "ours": 0.9380,
+        "anchor_off": 0.9280,
+        "norm_off": 0.9420,
+        "both_off": 0.9440
+      },
+      "gptoss/humaneval": {
+        "ours": 0.9268,
+        "anchor_off": 0.9024,
+        "norm_off": 0.9451,
+        "both_off": 0.9085
+      },
+      "gptoss/mbpp": {
+        "ours": 0.9460,
+        "anchor_off": 0.9300,
+        "norm_off": 0.9420,
+        "both_off": 0.9380
+      }
+    }
+  },
+  "residency_ranking": {
+    "reference": "nosub",
+    "nosub_mean_pct": 90.53,
+    "demand_mean_pct": 90.26,
+    "capacity": 48,
+    "cap": "E=128",
+    "anchor_protect": false,
+    "gptoss_max_gen_toks": 16384,
+    "reported_mean_pp": {
+      "demand": -0.27,
+      "demand_qwen_only": -0.28,
+      "demand_gptoss_only": -0.27,
+      "count": -1.08
+    },
+    "pairs": {
+      "instruct/gsm8k": {
+        "platform": "H200",
+        "nosub": 0.9606,
+        "demand": 0.9538,
+        "count": 0.9545
+      },
+      "instruct/math500": {
+        "platform": "H200",
+        "nosub": 0.9620,
+        "demand": 0.9560,
+        "count": 0.9640
+      },
+      "instruct/humaneval": {
+        "platform": "H200",
+        "nosub": 0.9207,
+        "demand": 0.9329,
+        "count": 0.9146
+      },
+      "instruct/mbpp": {
+        "platform": "H200",
+        "nosub": 0.8020,
+        "demand": 0.7900,
+        "count": 0.8020
+      },
+      "coder/gsm8k": {
+        "platform": "H200",
+        "nosub": 0.9431,
+        "demand": 0.9378,
+        "count": 0.9310
+      },
+      "coder/math500": {
+        "platform": "H200",
+        "nosub": 0.8660,
+        "demand": 0.8740,
+        "count": 0.8760
+      },
+      "coder/humaneval": {
+        "platform": "H200",
+        "nosub": 0.9390,
+        "demand": 0.9329,
+        "count": 0.8537
+      },
+      "coder/mbpp": {
+        "platform": "H200",
+        "nosub": 0.7720,
+        "demand": 0.7660,
+        "count": 0.7640
+      },
+      "gptoss/gsm8k": {
+        "platform": "RTX PRO 6000 Blackwell",
+        "nosub": 0.9113,
+        "demand": 0.9128,
+        "count": 0.9075
+      },
+      "gptoss/math500": {
+        "platform": "RTX PRO 6000 Blackwell",
+        "nosub": 0.9300,
+        "demand": 0.9380,
+        "count": 0.9440
+      },
+      "gptoss/humaneval": {
+        "platform": "RTX PRO 6000 Blackwell",
+        "nosub": 0.9207,
+        "demand": 0.9024,
+        "count": 0.8902
+      },
+      "gptoss/mbpp": {
+        "platform": "RTX PRO 6000 Blackwell",
+        "nosub": 0.9360,
+        "demand": 0.9340,
+        "count": 0.9320
+      }
+    }
+  }
+}

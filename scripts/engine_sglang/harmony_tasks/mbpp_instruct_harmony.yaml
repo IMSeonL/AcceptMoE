@@ -1,0 +1,38 @@
+# MBPP instruct variant for harmony-format chat models (gpt-oss).
+# Stock `mbpp_instruct` has the same assistant-turn prefill issue as the
+# HumanEval task (gen_prefix
+# "\n```python\n") + first-fence extraction — a contract harmony models
+# cannot honor. Cure mirrors humaneval_instruct_harmony: no prefill,
+# EOS-only stops, final-channel + function-name-aware LAST-block extraction
+# (mbpp has no entry_point field; the name is derived from the first
+# assert in test_list — see utils.extract_harmony_code_mbpp).
+# Kept from stock: dataset/split, instruct prompt text, 3-shot first_n
+# fewshot (targets re-fenced since there is no prefill), pass_at_1 metric.
+task: mbpp_instruct_harmony
+dataset_path: google-research-datasets/mbpp
+dataset_name: full
+unsafe_code: true
+output_type: generate_until
+test_split: test
+doc_to_text: "You are an expert Python programmer. Solve this task and return one complete executable Python program in a fenced python block:\n{{text}}\nYour code should pass these tests:\n{{test_list[0]}}\n{{test_list[1]}}\n{{test_list[2]}}"
+doc_to_target: "{% if is_fewshot is defined %}```python\n{{code}}\n```{% else %}{{test_list[0]}}\n{{test_list[1]}}\n{{test_list[2]}}{% endif %}"
+target_delimiter: ""
+metric_list:
+  - metric: !function utils.mbpp_pass_at_1
+    aggregation: mean
+    higher_is_better: true
+filter_list:
+  - name: "extract_code"
+    filter:
+      - function: "custom"
+        filter_fn: !function utils.extract_harmony_code_mbpp
+generation_kwargs:
+  max_gen_toks: 4096
+  until: []
+  do_sample: false
+num_fewshot: 3
+fewshot_config:
+  sampler: first_n
+  samples: !function utils.mbpp_fewshot_samples
+metadata:
+  version: 1.0

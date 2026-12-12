@@ -1,0 +1,38 @@
+# GPT-OSS Harmony-safe MATH-500.  This is lm-eval 0.4.12
+# minerva_math500/minerva_math_algebra with the unsafe textual "Problem:"
+# stop removed.  Dataset, processed documents, frozen four first_n examples,
+# math_verify scorer and aggregation are unchanged.
+task: minerva_math500_harmony
+dataset_path: HuggingFaceH4/MATH-500
+dataset_name: default
+output_type: generate_until
+training_split: null
+test_split: test
+process_docs: !function utils.math_process_docs
+doc_to_text: !function utils.math_doc_to_text
+process_results: !function utils.math_process_results
+doc_to_target: "{{answer if few_shot is undefined else solution}}"
+generation_kwargs:
+  until: []
+  do_sample: false
+  temperature: 0.0
+metric_list:
+  - metric: exact_match
+    aggregation: mean
+    higher_is_better: true
+  - metric: math_verify
+    aggregation: mean
+    higher_is_better: true
+num_fewshot: 4
+fewshot_config:
+  sampler: first_n
+  samples: !function utils.math_fewshot_samples
+filter_list:
+  - name: "final-only"
+    filter:
+      - function: "custom"
+        filter_fn: !function utils.extract_harmony_final
+      - function: "take_first"
+metadata:
+  version: 1.0
+  protocol: gptoss_harmony_final_only

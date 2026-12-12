@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU test and visualization dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch
+          pip install --no-build-isolation -e ".[viz,dev]"
+      - name: Run unit & regression tests
+        run: python -m pytest -v tests/
+      - name: Verify reported paper headlines
+        run: python scripts/reproduction/check_reported.py
+      - name: Smoke-test zero-GPU walkthrough & figure regeneration
+        run: |
+          python demos/demo_cpu_walkthrough.py --out /tmp/walkthrough.png
+          python scripts/figures/plot_all_figures.py --out /tmp/figures
+      - name: Audit repository hygiene & privacy
+        run: python scripts/reproduction/audit_artifact.py

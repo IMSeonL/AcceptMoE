@@ -1,0 +1,35 @@
+# HumanEval instruct variant for harmony-format chat models (gpt-oss).
+# The stock task pre-fills the assistant
+# turn (gen_prefix "Here is the completed function:\n```python\n{prompt}")
+# and its filter keeps doc.prompt + text-before-the-FIRST-fence — a
+# bare-continuation contract. Harmony models emit an analysis channel first
+# and re-state the problem in a fenced block, so the first fence is the
+# problem quote rather than the answer. This variant drops gen_prefix and
+# extracts the last complete
+# fenced python block from the FINAL harmony channel (see utils.py).
+# Same dataset, same pass@1 metric+test harness, 0-shot, EOS-only stops.
+task: humaneval_instruct_harmony
+dataset_path: openai/openai_humaneval
+unsafe_code: true
+output_type: generate_until
+test_split: test
+doc_to_text: "Write a solution to the following problem. Return one complete executable Python program in a fenced python block and make sure that it passes the tests:\n```python\n{{ prompt }}\n```\n"
+doc_to_target: "{{test}}\ncheck({{entry_point}})"
+metric_list:
+  - metric: !function utils.pass_at_k
+    aggregation: mean
+    higher_is_better: true
+    k: [1]
+generation_kwargs:
+  until: []
+  max_gen_toks: 4096
+  do_sample: false
+repeats: 1
+num_fewshot: 0
+filter_list:
+  - name: "create_test"
+    filter:
+      - function: "custom"
+        filter_fn: !function utils.extract_harmony_code
+metadata:
+  version: 1.0

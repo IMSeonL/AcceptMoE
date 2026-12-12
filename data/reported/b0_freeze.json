@@ -1,0 +1,128 @@
+{
+  "formula": "B0 = floor(mean selected expert-set size over verifier-layer calls + 0.5)",
+  "frozen_before_fixed_budget_eval": true,
+  "pairs": {
+    "coder/gsm8k": {
+      "B0": 28,
+      "half1_mean": 27.7234,
+      "half1_source": "n50",
+      "half2_mean": 27.6663,
+      "halves_stable": true,
+      "mean_full": 27.6952,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "coder/humaneval": {
+      "B0": 33,
+      "half1_mean": 33.4466,
+      "half1_source": "n50",
+      "half2_mean": 33.1821,
+      "halves_stable": true,
+      "mean_full": 33.2963,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "coder/math500": {
+      "B0": 26,
+      "half1_mean": 25.6944,
+      "half1_source": "n50",
+      "half2_mean": 25.5155,
+      "halves_stable": true,
+      "mean_full": 25.6055,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "coder/mbpp": {
+      "B0": 33,
+      "half1_mean": 29.6352,
+      "half1_source": "n200",
+      "half2_mean": 57.2856,
+      "halves_stable": false,
+      "mean_full": 32.9518,
+      "mode": "extended_n500",
+      "population_full_split": true
+    },
+    "gptoss/gsm8k": {
+      "B0": 24,
+      "half1_mean": 24.1115,
+      "half1_source": "n50",
+      "half2_mean": 24.2675,
+      "halves_stable": true,
+      "mean_full": 24.1855,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "gptoss/humaneval": {
+      "B0": 25,
+      "half1_mean": 25.0525,
+      "half1_source": "n50",
+      "half2_mean": 25.0344,
+      "halves_stable": true,
+      "mean_full": 25.0433,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "gptoss/math500": {
+      "B0": 23,
+      "half1_mean": 22.8005,
+      "half1_source": "n50",
+      "half2_mean": 22.7502,
+      "halves_stable": true,
+      "mean_full": 22.7754,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "gptoss/mbpp": {
+      "B0": 24,
+      "half1_mean": 23.7465,
+      "half1_source": "n50",
+      "half2_mean": 24.1662,
+      "halves_stable": true,
+      "mean_full": 23.9011,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "instruct/gsm8k": {
+      "B0": 34,
+      "half1_mean": 33.6439,
+      "half1_source": "n50",
+      "half2_mean": 33.5231,
+      "halves_stable": true,
+      "mean_full": 33.5935,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "instruct/humaneval": {
+      "B0": 31,
+      "half1_mean": 30.6243,
+      "half1_source": "n50",
+      "half2_mean": 31.4696,
+      "halves_stable": true,
+      "mean_full": 31.098,
+      "mode": "standard_n100",
+      "population_full_split": false
+    },
+    "instruct/math500": {
+      "B0": 32,
+      "half1_mean": 32.725,
+      "half1_source": "n200",
+      "half2_mean": 32.3363,
+      "halves_stable": false,
+      "mean_full": 32.4975,
+      "mode": "extended_n500",
+      "population_full_split": true
+    },
+    "instruct/mbpp": {
+      "B0": 30,
+      "half1_mean": 29.7438,
+      "half1_source": "n50",
+      "half2_mean": 29.5637,
+      "halves_stable": true,
+      "mean_full": 29.6554,
+      "mode": "standard_n100",
+      "population_full_split": false
+    }
+  },
+  "protocol": "Measured on the first 100 evaluation prompts; if the first and second 50-prompt halves disagree after rounding, extended to the full evaluation split.",
+  "schema": "acceptmoe.b0_freeze.v1"
+}

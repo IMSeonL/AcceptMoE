@@ -1,0 +1,49 @@
+# GPT-OSS Harmony-safe GSM8K.  Same dataset, split, five first_n train
+# examples, filters and metrics as lm-eval 0.4.12 stock GSM8K.  Textual stops
+# are removed because "Question:" may occur in the analysis channel before a
+# final channel is emitted.
+task: gsm8k_harmony
+dataset_path: openai/gsm8k
+dataset_name: main
+output_type: generate_until
+training_split: train
+fewshot_split: train
+test_split: test
+doc_to_text: "Question: {{question}}\nAnswer:"
+doc_to_target: "{{answer}}"
+metric_list:
+  - metric: exact_match
+    aggregation: mean
+    higher_is_better: true
+    ignore_case: true
+    ignore_punctuation: false
+    regexes_to_ignore:
+      - ","
+      - "\\$"
+      - "(?s).*#### "
+      - "\\.$"
+generation_kwargs:
+  until: []
+  do_sample: false
+  temperature: 0.0
+repeats: 1
+num_fewshot: 5
+filter_list:
+  - name: "strict-match"
+    filter:
+      - function: "custom"
+        filter_fn: !function utils.extract_harmony_final
+      - function: "regex"
+        regex_pattern: "#### (\\-?[0-9\\.\\,]+)"
+      - function: "take_first"
+  - name: "flexible-extract"
+    filter:
+      - function: "custom"
+        filter_fn: !function utils.extract_harmony_final
+      - function: "regex"
+        group_select: -1
+        regex_pattern: "(-?[$0-9.,]{2,})|(-?[0-9]+)"
+      - function: "take_first"
+metadata:
+  version: 1.0
+  protocol: gptoss_harmony_final_only
