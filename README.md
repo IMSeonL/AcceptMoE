@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  Shuang Liang<sup>1</sup>, Hao (Mark) Chen<sup>1</sup>, Zhiwen Mo<sup>1</sup>, Qianzhou Wang<sup>1</sup>, Guoyu Li<sup>1</sup>, Lingxiao Ma<sup>2</sup>, Wayne Luk<sup>1</sup><br>
+  Shuang Liang<sup>1</sup>, Hao Mark Chen<sup>1</sup>, Zhiwen Mo<sup>1</sup>, Qianzhou Wang<sup>1</sup>, Guoyu Li<sup>1</sup>, Lingxiao Ma<sup>2</sup>, Wayne Luk<sup>1</sup><br>
   <sup>1</sup>Imperial College London &nbsp;&nbsp; <sup>2</sup>Tile-AI
 </p>
 
@@ -243,7 +243,7 @@ AcceptMoE/
 ```bibtex
 @inproceedings{liang2027acceptmoe,
   title     = {AcceptMoE: Commitment-Weighted Self-Sizing Verifier Expert Sets for Efficient MoE Speculative Decoding},
-  author    = {Liang, Shuang and Chen, Hao (Mark) and Mo, Zhiwen and Wang, Qianzhou and Li, Guoyu and Ma, Lingxiao and Luk, Wayne},
+  author    = {Liang, Shuang and Chen, Hao Mark and Mo, Zhiwen and Wang, Qianzhou and Li, Guoyu and Ma, Lingxiao and Luk, Wayne},
   booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
   year      = {2027}
 }
