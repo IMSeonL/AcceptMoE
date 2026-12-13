@@ -26,7 +26,7 @@ adding AcceptMoE's components cumulatively at identical fixed budget $B_0$:
 - **Temperature Sampling ($T=1.0$, 3 seeds, Qwen3-Instruct / GSM8K):**
   - `AcceptMoE`: `95.58 ± 0.49%` vs. `Standard SD`: `95.30 ± 0.26%` (`+0.28 ± 0.38 pp`).
 - **Open-Ended Instruction Following (IFEval, 541 prompts, strict prompt-level, Qwen3-Instruct):**
-  - `AcceptMoE`: `83.18%` vs. `Standard SD`: `82.99%` (McNemar `12/11`, `p = 1.0`) vs. `Vanilla AR`: `82.62%` (`5/7`, `p = 0.774`).
+  - `AcceptMoE`: `83.18%` (`450/541`) vs. `Standard SD`: `82.99%` (`449/541`; `AcceptMoE` vs. `Standard SD` McNemar `12/11`, `p = 1.000`) vs. `Vanilla AR`: `82.62%` (`447/541`; `Vanilla AR` vs. `Standard SD` McNemar `5/7`, `p = 0.774`).
 - **Token-Level Distribution Fidelity (50 prompts at shared prefixes):**
   - Qwen3-Instruct / GSM8K (`3,490` positions): top-1 agreement **`98.8%`**, median KL `1.4e-9`, mean KL `0.0050` (AR vs. SD reference: `99.5%`, mean KL `0.0014`).
   - Qwen3-Coder / HumanEval (`9,548` positions): top-1 agreement **`99.6%`**, median KL `7.1e-11`, mean KL `0.0081` (AR vs. SD reference: `99.8%`, mean KL `0.0012`).
@@ -56,7 +56,7 @@ adding AcceptMoE's components cumulatively at identical fixed budget $B_0$:
 ## 4. Same-Stack Natural-Routing Offload Accuracy Controls
 
 In a dedicated same-run three-arm control sweep evaluating natural routing (`stock`), AcceptMoE without pruning (`nosub`), and AcceptMoE with pruning (`swapmax`) side by side on the exact same stack:
-- **Qwen3 (8 pairs, H200 `X=48` shadow):** `stock 89.66%` → `nosub 89.57%` (`-0.09 pp`) → `swapmax 89.15%` (`-0.42 pp` pruning, **`-0.50 pp` total**; `0/8` pairs significant).
+- **Qwen3 (8 pairs, H200 `X=48` shadow):** `stock 89.66%` → `nosub 89.57%` (`-0.09 pp`) → `swapmax 89.15%` (`-0.42 pp` pruning, **`-0.50 pp` total** from unrounded means; `0/8` pairs significant).
 - **GPT-OSS-120B (4 pairs, B6000 `X=48` transport-elided packed):** `stock 93.58%` → `nosub 92.45%` (`-1.13 pp`) → `swapmax 92.04%` (`-0.41 pp` pruning, **`-1.54 pp` total**; HumanEval `94.51% → 89.63%`).
 
 *(Note: Because the persistent LRU cache is sensitive to single-draw tie flips across a split, this separate three-arm control replicate differs slightly from the main paper's Table 1 / `data/reported/accuracy_ablations.json` offload run, which scored `89.29%` on Qwen3 (`-0.28 pp` vs. `nosub`) and `92.18%` on GPT-OSS (`-0.27 pp` vs. `nosub`, `-0.27 pp` overall); see `docs/PROVENANCE.md` for persistent-cache variance notes.)*

@@ -1,14 +1,15 @@
-"""§3 lex-feasible expert selector — pure-tensor, zero env, zero globals.
+"""§3 commitment-weighted expert selector — pure-tensor, zero env, zero globals.
 
-Faithful implementation of the paper's acceptance-aware selector, with all
+Faithful implementation of the paper's AcceptMoE verifier selector, with all
 configuration carried by explicit `BudgetConfig` fields and telemetry left to
 the caller.
 
-Selector spec (paper §3, lex-feasible-modular-demand, dn_sqrt):
-  A := ∪_{t: pos_t ∈ anchor_depths} TopK_k(r(t,·))          (anchor, always kept)
-  demand(e) = Σ_t (p̂(pos_t)^β / √N_{pos_t}) · 1[e ∈ TopK_k(r(t,·))]
-  residual experts ranked by demand; budget n_residual from an auto-B rule
-  (calibration-free) or τ-coverage of residual demand mass.
+Selector spec (paper §3, default `PAPER_PRIMARY_DEMAND_SCORE_MODE = "topk_softmax"`):
+  A := ∪_{t: pos_t ∈ anchor_depths} TopK_k(r(t,·))            (root anchor, kept in S)
+  u_e = Σ_t (p̂(pos_t)^β / √N_{pos_t}) · r(t,e) · 1[e ∈ TopK_k(r(t,·))]
+  Non-anchor experts are ranked by u_e; the non-anchor count n_residual is set
+  by the effective-rank rule ⌈exp(H(q))⌉ (paper Eq. 6), or fixed via an
+  explicit budget B (AcceptMoE-B) / optional diagnostic sizing rules.
 """
 from __future__ import annotations
 
@@ -217,7 +218,13 @@ def select_experts(routing_weights: torch.Tensor, positions: torch.Tensor, *,
 
 
 def uniform_shortlist(routing_weights: torch.Tensor, b: int) -> torch.Tensor:
-    """MoE-Spec baseline: top-b experts by summed router mass (sorted ascending)."""
+    """Full-softmax reading of MoE-Spec Eq. 5: top-b experts by summed full-softmax mass (sorted ascending).
+
+    NOTE: This is the weaker full-softmax diagnostic variant (69.3% 12-pair mean
+    accuracy), NOT the paper's Table 1 MoE-Spec-B baseline. For the paper's
+    stronger top-k-restricted MoE-Spec-B baseline (88.15% mean), see
+    `masstk_topb_keep`.
+    """
     E = routing_weights.shape[1]
     idx = torch.topk(routing_weights.sum(dim=0), min(int(b), E)).indices
     return torch.sort(idx.to(torch.long))[0]
@@ -250,10 +257,12 @@ def count_topb_keep(router_logits: torch.Tensor, *, top_k: int, b: int,
 
     The naive counting baseline: every draft token casts k binary votes for
     the experts its router actually routes to, and the b most-voted experts
-    are kept. Distinct from `uniform_shortlist` (MoE-Spec), which ranks by
-    summed full-softmax mass and is therefore moved by the diffuse tail
-    *outside* each token's top-k; and from `select_experts`, which weights
-    the same votes by acceptance probability and picks b itself.
+    are kept. Distinct from `uniform_shortlist` (the full-softmax reading of
+    MoE-Spec Eq. 5, which is moved by the diffuse tail *outside* each token's
+    top-k), from `masstk_topb_keep` (the paper's Table 1 top-k-restricted
+    MoE-Spec-B baseline), and from `select_experts` (which aggregates
+    commitment-weighted top-k router mass and sizes the expert set via
+    effective rank).
 
     Votes are small integers, so ties are the common case rather than a
     corner. `votes * E - id` is strictly ordered -- E*(v+1) - (E-1) > E*v --

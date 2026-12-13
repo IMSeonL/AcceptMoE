@@ -24,7 +24,7 @@
   <img src="assets/demo_5090_side_by_side.gif" alt="Live side-by-side capture: SGLang Standard SD vs. AcceptMoE on 1× RTX 5090 with X=48 physical expert offloading, 1.0× real time" width="100%">
 </p>
 
-Both panes replay real per-token wall-clock timestamps streamed from live SGLang `0.5.12.post1` servers at **1.0× real time** (no fast-forward, interpolation, or synthetic text):
+Both panes replay timestamped streamed text chunks from live SGLang `0.5.12.post1` servers at **1.0× real time** (interim token counters are estimated from chunk progress; final token totals, elapsed times, and speedup come from server usage records — no fast-forward or synthetic text):
 
 - **Setup:** `Qwen3-30B-A3B-Instruct-2507` + EAGLE-3 draft (`SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex`, tree 5/10/64), greedy decoding, batch size 1, 256 new tokens, same prompt on both sides.
 - **Hardware:** 1× RTX 5090 32 GB with physical CPU-pinned expert offloading, $X{=}48$ of 128 experts resident per layer, eager mode (no CUDA graphs). The two servers were recorded **serially on the same GPU** (baseline stopped before AcceptMoE started) to avoid GPU memory and PCIe contention.
@@ -99,7 +99,7 @@ This one-click script runs:
 1. All unit & regression tests (`pytest tests/` — selector math, anchor & $|S|\ge k$ invariants, LRU wave packing, Triton/adapter contracts, O(1) incremental telemetry, SGLang 0.5.12 AR observer);
 2. Exact headline recomputation (`scripts/reproduction/check_reported.py`) from `data/reported/`;
 3. A **zero-GPU visual walkthrough** (`demos/demo_cpu_walkthrough.py`) showing activated-expert shrinkage, H2D savings, and cache-hit gains across 12 verification steps using our real frozen Qwen3 calibration table;
-4. **One-click paper figure regeneration** (`scripts/figures/plot_all_figures.py`) producing PDF + PNG charts directly from `data/reported/`.
+4. **One-click data-chart regeneration** (`scripts/figures/plot_all_figures.py`) producing paper Figures 2–4 and the Eq. (7) pruning schematic (PDF + PNG) directly from `data/reported/` (the Figure 1 overview diagram `assets/algo1.png` is a static schematic).
 
 <p align="center">
   <img src="assets/demo_cpu_walkthrough.png" alt="Zero-GPU Visual Walkthrough" width="95%">
@@ -151,6 +151,7 @@ bash demos/run_demo.sh
     --prompts data/prompts/qwen_speed_prompts.json \
     --output outputs/offload_coder_humaneval_mech.json
   ```
+  *(Each `run_speed.py` invocation executes one fresh-server repetition; pass `--repetition 1|2|3` and pool tokens/wall time for HBM or take the median across 3 repetitions for physical offload.)*
 - **Full-split accuracy & fixed-budget sweeps** (pass `--allow-nonpaper-gpu` when running outside H200 / RTX PRO 6000 / RTX 5090):
   ```bash
   # Full-residency accuracy (or pass --method acceptmoe-fixed --budget 27 for Fig. 4b sweeps):
@@ -172,7 +173,7 @@ bash demos/run_demo.sh
 
 ### 4. Recording a Live Side-by-Side Speed Comparison GIF (1× RTX 5090)
 
-To avoid GPU memory and PCIe contention on a single 32 GB RTX 5090, launch each offload server sequentially (via `scripts/reproduction/runtime.py::boot_physical` or `scripts/engine_sglang/launch_sglang_eagle_offload_server.py` with `--disable-cuda-graph --disable-piecewise-cuda-graph`), record real per-token timestamps, and synchronize both live traces at `t=0` (`1.0×` real-time):
+To avoid GPU memory and PCIe contention on a single 32 GB RTX 5090, launch each offload server sequentially (via `scripts/reproduction/runtime.py::boot_physical` or `scripts/engine_sglang/launch_sglang_eagle_offload_server.py` with `--disable-cuda-graph --disable-piecewise-cuda-graph`), record timestamped streamed chunks plus final server usage records, and synchronize both live traces at `t=0` (`1.0×` real-time):
 
 ```bash
 # 1. Start SGLang Standard SD (offload, X=48) on port 31070, then record:
@@ -223,7 +224,7 @@ AcceptMoE/
 ├── scripts/
 │   ├── engine_sglang/          # Server launchers, Harmony tasks, bubblewrap code sandbox
 │   ├── reproduction/           # check_reported.py, run_speed.py, run_accuracy.py, audit_artifact.py
-│   └── figures/                # plot_all_figures.py (one-click paper figure regeneration)
+│   └── figures/                # plot_all_figures.py (regenerates Figures 2–4 & pruning schematic)
 ├── demos/
 │   ├── run_demo.sh             # One-click Tier 0 (CPU) & Tier 1 (GPU) runner
 │   ├── demo_cpu_walkthrough.py # Zero-GPU visual walkthrough
