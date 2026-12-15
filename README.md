@@ -6,6 +6,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
+  <a href="https://arxiv.org/abs/2608.02989"><img src="https://img.shields.io/badge/arXiv-2608.02989-b31b1b.svg" alt="arXiv"></a>
   <img src="https://img.shields.io/badge/Venue-AAAI_2027-teal.svg" alt="AAAI 2027">
   <img src="https://img.shields.io/badge/Serving_Stack-SGLang_0.5.12.post1-orange.svg" alt="SGLang">
   <img src="https://img.shields.io/badge/Python-3.10+-green.svg" alt="Python">
@@ -68,14 +69,24 @@ Evaluated across **12 model–task pairs** (Qwen3-30B-A3B-Instruct, Qwen3-Coder-
 | **Offload Traffic (1× RTX 5090, $X{=}48$)** | H2D MiB/tok | 2394 / 2025 / 1243 | — | **633 / 464 / 298** (**`-73.6%` to `-77.1%`**) |
 | **Offload Cache Reuse (1× RTX 5090, $X{=}48$)** | Cache Hit Rate (%) | 73.0 / 74.4 / 74.3 | — | **83.8 / 87.0 / 88.5** (**`+10.8` to `+14.2 pp`**) |
 
-<p align="center">
-  <img src="assets/hbm_throughput.png" alt="Full-Residency Throughput" width="48%">
-  &nbsp;
-  <img src="assets/offload_throughput.png" alt="Physical Offload Throughput" width="48%">
-</p>
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <img src="assets/hbm_throughput.png" alt="Full-Residency Throughput" width="100%"><br>
+      <sub><strong>Full-Residency HBM Throughput (Paper Fig. 2)</strong><br>
+      1× NVIDIA RTX PRO 6000 Blackwell (96 GB) · all experts resident in GPU memory · CUDA Graphs enabled · 50 prompts × 256 tokens (3 pooled reps)</sub>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <img src="assets/offload_throughput.png" alt="Physical Offload Throughput" width="100%"><br>
+      <sub><strong>Physical Expert-Offloading Throughput (Paper Fig. 3)</strong><br>
+      1× NVIDIA RTX 5090 (32 GB, PCIe Gen5 x16) · CPU-pinned expert offloading (<em>X</em>=48 of 128 slots/layer) · eager mode (no CUDA graphs) · 20 prompts × 256 tokens (median of 3 reps)</sub>
+    </td>
+  </tr>
+</table>
 
 <p align="center">
-  <img src="assets/ablations.png" alt="Offload Mechanism and Ablations" width="100%">
+  <img src="assets/ablations.png" alt="Offload Mechanism and Ablations" width="100%"><br>
+  <sub><strong>Offload Mechanism &amp; Ablations (Paper Fig. 4)</strong>: (a, c, d) 1× RTX 5090 physical offloading (<em>X</em>=48, single-rep instrumented runs); (b) 1× H200 full-residency fixed-budget accuracy sweep.</sub>
 </p>
 
 ---
@@ -240,12 +251,17 @@ AcceptMoE/
 
 ## Citation
 
+AcceptMoE has been accepted to **AAAI 2027**. Until the conference proceedings are published, please cite the [arXiv preprint](https://arxiv.org/abs/2608.02989):
+
 ```bibtex
-@inproceedings{liang2027acceptmoe,
-  title     = {AcceptMoE: Commitment-Weighted Self-Sizing Verifier Expert Sets for Efficient MoE Speculative Decoding},
-  author    = {Liang, Shuang and Chen, Hao Mark and Mo, Zhiwen and Wang, Qianzhou and Li, Guoyu and Ma, Lingxiao and Luk, Wayne},
-  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence (AAAI)},
-  year      = {2027}
+@misc{liang2026acceptmoe,
+  title         = {AcceptMoE: Commitment-Weighted Self-Sizing Verifier Expert Sets for Efficient MoE Speculative Decoding},
+  author        = {Shuang Liang and Hao Mark Chen and Zhiwen Mo and Qianzhou Wang and Guoyu Li and Lingxiao Ma and Wayne Luk},
+  year          = {2026},
+  eprint        = {2608.02989},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2608.02989}
 }
 ```
 
