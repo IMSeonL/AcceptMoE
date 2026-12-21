@@ -276,9 +276,10 @@ def shadow_offload_configuration(
     capacity: int,
 ) -> tuple[str, dict[str, str | None]]:
     """Build an HBM-resident dry-cache LRU configuration for accuracy evaluation only."""
-    if method not in ("acceptmoe", "acceptmoe-no-pruning"):
+    if method not in ("standard", "acceptmoe", "acceptmoe-no-pruning"):
         raise ValueError(
-            "shadow offload accuracy supports 'acceptmoe' and 'acceptmoe-no-pruning'"
+            "shadow offload accuracy supports 'standard', 'acceptmoe', and "
+            "'acceptmoe-no-pruning'"
         )
     layout = MODEL_LAYOUTS[family]
     override = method_override(

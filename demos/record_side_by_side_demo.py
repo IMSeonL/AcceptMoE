@@ -2,8 +2,10 @@
 """Record and render a synchronized live side-by-side speed comparison GIF:
 SGLang Standard SD (left) vs. AcceptMoE (right) on a real GPU (e.g., 1x RTX 5090).
 
-Every frame is driven strictly by real per-token wall-clock timestamps captured
-from live SGLang servers (no synthetic preview or hardcoded completions).
+Every frame is driven strictly by timestamped streamed SSE text chunks captured
+from live SGLang servers (interim token counters are estimated from chunk
+progress; final token totals, elapsed times, and speedup come from server usage
+records — no fast-forward or synthetic text).
 
 Recommended single-GPU workflow (avoids GPU memory / PCIe contention on 1x RTX 5090):
   1) Start SGLang Standard SD (offload, X=48) on port 31070, then record:

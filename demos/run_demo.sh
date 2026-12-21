@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# One-click AcceptMoE verification, visualization, and optional single-GPU demo.
+# Path A: Zero-GPU self-check, archived headline audit, synthetic router walkthrough,
+# and archived paper figure replotting (~15 seconds, CPU only — does NOT load an LLM).
 #
-# Tier 0 (zero GPU, ~15s):
+# Usage:
 #   bash demos/run_demo.sh
 #
-# Tier 1 (optional single-GPU live SGLang smoke test):
-#   MODEL=/path/to/Qwen3-30B-A3B-Instruct-2507 \
-#   DRAFT=/path/to/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex \
-#   STORAGE=offload \
-#   bash demos/run_demo.sh
+# For real GPU inference, live speed/H2D benchmarking, and full paper reproduction
+# (Path B), use scripts/reproduction/run_experiments.py (see README.md).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -18,47 +16,27 @@ PYTHON="${PYTHON:-python3}"
 OUT_DIR="${OUT_DIR:-$ROOT/outputs/demo}"
 mkdir -p "$OUT_DIR"
 
-echo "=== [1/4] Running unit and regression tests ==="
+echo "=== [1/4] Unit & regression tests (CPU) ==="
 "$PYTHON" -m pytest -q tests/
+"$PYTHON" scripts/engine_sglang/harmony_tasks/test_canonical_final.py
 
-echo "=== [2/4] Recomputing paper headline metrics from data/reported/ ==="
+echo "=== [2/4] Verify paper headline arithmetic from archived snapshots (data/reported/) ==="
 "$PYTHON" scripts/reproduction/check_reported.py --output "$OUT_DIR/reported_headlines.json"
-echo "Verified all paper headline numbers -> $OUT_DIR/reported_headlines.json"
+echo "Verified archived paper headlines -> $OUT_DIR/reported_headlines.json"
 
-echo "=== [3/4] Running zero-GPU visual walkthrough ==="
+echo "=== [3/4] Synthetic router walkthrough (zero-GPU educational simulation using frozen Qwen3 calibration table) ==="
 "$PYTHON" demos/demo_cpu_walkthrough.py --out "$OUT_DIR/demo_cpu_walkthrough.png"
 
-echo "=== [4/4] Regenerating paper figures ==="
+echo "=== [4/4] Replot paper Figures 2-4 from archived snapshots (data/reported/) ==="
 if "$PYTHON" -c "import matplotlib" 2>/dev/null; then
-  "$PYTHON" scripts/figures/plot_all_figures.py --out "$OUT_DIR/figures"
+  "$PYTHON" scripts/figures/plot_all_figures.py \
+    --data-dir "$ROOT/data/reported" \
+    --out "$OUT_DIR/figures"
 else
-  echo "(skipping figure regeneration: install matplotlib via 'pip install .[viz]')"
+  echo "(skipping figure replotting: install matplotlib via 'pip install -e \".[viz]\"')"
 fi
 
-if [[ -n "${MODEL:-}" && -n "${DRAFT:-}" ]]; then
-  FAMILY="${FAMILY:-instruct}"
-  STORAGE="${STORAGE:-offload}"
-  TASK="${TASK:-humaneval}"
-  GPU="${GPU:-0}"
-  PORT="${PORT:-31070}"
-  RATES="${ACCEPT_RATES:-$ROOT/data/calibration/qwen3_instruct_tree_5_10_64.json}"
-  PROMPTS="${PROMPTS:-$ROOT/data/prompts/qwen_speed_prompts.json}"
-  if [[ "$FAMILY" == "coder" ]]; then
-    RATES="${ACCEPT_RATES:-$ROOT/data/calibration/qwen3_coder_tree_5_10_64.json}"
-  elif [[ "$FAMILY" == "gptoss" ]]; then
-    RATES="${ACCEPT_RATES:-$ROOT/data/calibration/gptoss_tree_5_10_64.json}"
-    PROMPTS="${PROMPTS:-$ROOT/data/prompts/gptoss_speed_prompts.json}"
-  fi
-  echo "=== [GPU Smoke] Running live single-GPU SGLang smoke cell ($STORAGE / $FAMILY / $TASK) ==="
-  "$PYTHON" scripts/reproduction/run_speed.py \
-    --storage "$STORAGE" --mode smoke --family "$FAMILY" --method acceptmoe \
-    --task "$TASK" --model "$MODEL" --draft "$DRAFT" \
-    --accept-rates "$RATES" --prompts "$PROMPTS" \
-    --gpu "$GPU" --port "$PORT" --allow-nonpaper-gpu \
-    --output "$OUT_DIR/gpu_smoke_${STORAGE}_${FAMILY}_${TASK}.json"
-  echo "Live GPU smoke completed -> $OUT_DIR/gpu_smoke_${STORAGE}_${FAMILY}_${TASK}.json"
-else
-  echo ""
-  echo "Tier 0 complete! To run a live GPU smoke test, pass MODEL=/path/to/target DRAFT=/path/to/eagle3."
-  echo "To record a live side-by-side RTX 5090 speed GIF, see demos/record_side_by_side_demo.py --help."
-fi
+echo ""
+echo "Path A complete (CPU-only self-check + archived data replotting; no LLM weights loaded)."
+echo "For real GPU benchmarking and reproduction (Path B), run:"
+echo "  python scripts/reproduction/run_experiments.py --suite quick-compare --help"

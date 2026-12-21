@@ -61,6 +61,22 @@ CACHE_ENV = {
 }
 
 
+def _ensure_cache_dirs(env: dict[str, str]) -> None:
+    for key in (
+        "HOME",
+        "TMPDIR",
+        "CUDA_TILE_TEMP_DIR",
+        "XDG_CACHE_HOME",
+        "FLASHINFER_WORKSPACE_BASE",
+        "TRITON_CACHE_DIR",
+        "TORCHINDUCTOR_CACHE_DIR",
+        "TORCH_EXTENSIONS_DIR",
+    ):
+        path = env.get(key)
+        if path:
+            os.makedirs(path, exist_ok=True)
+
+
 def build_override(method: str, accept_rates_path: str | None, mode: str,
                    telemetry_path: str | None = None,
                    selector_backend: str | None = None,
@@ -233,6 +249,7 @@ def boot_server(*, model: str, draft: str, override: str, port: int,
         cmd += list(extra_server_args)
     env = dict(os.environ)
     env.update(CACHE_ENV)
+    _ensure_cache_dirs(env)
     env["CUDA_VISIBLE_DEVICES"] = gpu
     env["PYTHONPATH"] = ROOT + os.pathsep + env.get("PYTHONPATH", "")
     logf = open(log_path, "w")
@@ -302,6 +319,7 @@ def boot_source_native(*, model: str, draft: str, override: str, port: int,
         cmd += ["--reasoning-parser", reasoning_parser]
     env = dict(os.environ)
     env.update(CACHE_ENV)
+    _ensure_cache_dirs(env)
     env["CUDA_VISIBLE_DEVICES"] = gpu
     env["PYTHONPATH"] = ROOT + os.pathsep + env.get("PYTHONPATH", "")
     logf = open(log_path, "w")

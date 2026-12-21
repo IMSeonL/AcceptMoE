@@ -874,6 +874,7 @@ if triton is not None:
         E: tl.constexpr,
         TOP_K: tl.constexpr,
         BLOCK_E: tl.constexpr,
+        BLOCK_K: tl.constexpr,
     ):
         t = tl.program_id(0)
         offs = tl.arange(0, BLOCK_E)
@@ -893,13 +894,18 @@ if triton is not None:
             tl.store(topk_weights_ptr + t * TOP_K + i, val, mask=valid)
             vals = tl.where(offs == idx, -float("inf"), vals)
 
-        koffs = tl.arange(0, TOP_K)
-        picked = tl.load(topk_weights_ptr + t * TOP_K + koffs).to(tl.float32)
+        koffs = tl.arange(0, BLOCK_K)
+        kmask = koffs < TOP_K
+        picked = tl.load(
+            topk_weights_ptr + t * TOP_K + koffs,
+            mask=kmask,
+            other=-float("inf"),
+        ).to(tl.float32)
         picked_max = tl.max(picked, axis=0)
-        expv = tl.exp(picked - picked_max)
+        expv = tl.where(kmask, tl.exp(picked - picked_max), 0.0)
         denom = tl.sum(expv, axis=0)
         weights = tl.where(denom > 0.0, expv / denom, 0.0)
-        tl.store(topk_weights_ptr + t * TOP_K + koffs, weights)
+        tl.store(topk_weights_ptr + t * TOP_K + koffs, weights, mask=kmask)
 
     @triton.jit
     def _compact_topk_softmax_kernel(
@@ -912,6 +918,7 @@ if triton is not None:
         E: tl.constexpr,
         TOP_K: tl.constexpr,
         BLOCK_B: tl.constexpr,
+        BLOCK_K: tl.constexpr,
     ):
         t = tl.program_id(0)
         offs = tl.arange(0, BLOCK_B)
@@ -922,9 +929,10 @@ if triton is not None:
                        mask=mask,
                        other=-float("inf")).to(tl.float32)
 
-        koffs = tl.arange(0, TOP_K)
-        picked_vals = tl.full((TOP_K,), -float("inf"), tl.float32)
-        picked_ids = tl.full((TOP_K,), 0, tl.int32)
+        koffs = tl.arange(0, BLOCK_K)
+        kmask = koffs < TOP_K
+        picked_vals = tl.full((BLOCK_K,), -float("inf"), tl.float32)
+        picked_ids = tl.full((BLOCK_K,), 0, tl.int32)
 
         for i in tl.static_range(0, TOP_K):
             val, idx = tl.max(vals, axis=0, return_indices=True)
@@ -935,11 +943,11 @@ if triton is not None:
             vals = tl.where(offs == idx, -float("inf"), vals)
 
         picked_max = tl.max(picked_vals, axis=0)
-        expv = tl.exp(picked_vals - picked_max)
+        expv = tl.where(kmask, tl.exp(picked_vals - picked_max), 0.0)
         denom = tl.sum(expv, axis=0)
         weights = tl.where(denom > 0.0, expv / denom, 0.0)
-        tl.store(topk_ids_ptr + t * TOP_K + koffs, picked_ids)
-        tl.store(topk_weights_ptr + t * TOP_K + koffs, weights)
+        tl.store(topk_ids_ptr + t * TOP_K + koffs, picked_ids, mask=kmask)
+        tl.store(topk_weights_ptr + t * TOP_K + koffs, weights, mask=kmask)
 
 def select_experts_triton(
     router_logits: torch.Tensor,
@@ -1227,7 +1235,8 @@ def masked_topk_softmax_from_keep(
             "topk_ids_buffer must be CUDA int32 with shape (T, top_k)")
 
     _masked_topk_softmax_kernel[(T,)](
-        logits, keep, weights, ids, T, E, int(top_k), BLOCK_E=_block_e(E))
+        logits, keep, weights, ids, T, E, int(top_k),
+        BLOCK_E=_block_e(E), BLOCK_K=_block_e(int(top_k)))
     return TritonTopK(topk_weights=weights, topk_ids=ids)
 
 
@@ -1334,5 +1343,5 @@ def topk_softmax_from_shortlist(
 
     _compact_topk_softmax_kernel[(T,)](
         logits, shortlist, stats, weights, ids, T, E, int(top_k),
-        BLOCK_B=_block_e(E))
+        BLOCK_B=_block_e(E), BLOCK_K=_block_e(int(top_k)))
     return TritonCompactTopK(topk_weights=weights, topk_ids=ids)

@@ -84,10 +84,20 @@ check("mbpp analysis-only fail-closed",
       utils.extract_harmony_code_mbpp([[ANALYSIS_WITH_CODE]], [doc_mbpp]),
       [[""]])
 
-# reasoning-content invariance: the scorer consumes message.content only, so
-# scoring a split response must depend solely on content.
-check("reasoning invariance",
-      scalar(SPLIT), scalar(SPLIT + ""))
+# analysis-content invariance: varying analysis-channel text (even with
+# conflicting answers) must not affect the extracted final answer.
+RAW_ALT_ANALYSIS = (
+    "<|channel|>analysis<|message|>wrong 999<|end|>"
+    "<|start|>assistant<|channel|>final<|message|>222<|return|>"
+)
+RAW_OTHER_ANALYSIS = (
+    "<|channel|>analysis<|message|>different deliberation 000<|end|>"
+    "<|start|>assistant<|channel|>final<|message|>222<|return|>"
+)
+check("analysis invariance (wrong 999 -> 222)",
+      scalar(RAW_ALT_ANALYSIS), "222")
+check("analysis invariance (varying analysis matches)",
+      scalar(RAW_ALT_ANALYSIS), scalar(RAW_OTHER_ANALYSIS))
 
 if failures:
     print(f"REGRESSION_FAIL ({len(failures)})")

@@ -15,6 +15,8 @@ The reference assertions and pass@1 contract are unchanged from lm-eval
 0.4.12, with candidate execution delegated to the local fail-closed bubblewrap
 sandbox instead of Hugging Face code_eval's unsafe executor.
 """
+from __future__ import annotations
+
 import ast
 import importlib.util
 import re

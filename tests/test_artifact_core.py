@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import socket
 from types import SimpleNamespace
 
 import pytest
@@ -135,6 +136,10 @@ def test_physical_override_has_only_cpu_master(tmp_path):
     assert residency["source"] == "slot_cache"
 
 
+@pytest.mark.skipif(
+    not hasattr(socket, "SO_PEERCRED"),
+    reason="Linux SO_PEERCRED required",
+)
 def test_authenticated_snapshot_client_advances_exact_dump(tmp_path, monkeypatch):
     class FakeCache:
         def __init__(self):

@@ -40,6 +40,18 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output", required=True)
     parser.add_argument("--repetition", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--capacity", type=int, default=48)
+    parser.add_argument(
+        "--n-prompts",
+        type=int,
+        default=None,
+        help="Optional override for prompt count (1..50); stamps custom_subset=true.",
+    )
+    parser.add_argument(
+        "--max-new-tokens",
+        type=int,
+        default=None,
+        help="Optional override for generated tokens per prompt; stamps custom_subset=true.",
+    )
     parser.add_argument("--gpu", default="0")
     parser.add_argument("--port", type=int, default=31070)
     parser.add_argument("--server-python", default=sys.executable)
@@ -52,15 +64,34 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def protocol(args: argparse.Namespace) -> tuple[int, int, str | None]:
+def protocol(args: argparse.Namespace) -> tuple[int, int, str | None, bool]:
     if args.mode == "smoke":
-        return 1, 16, "full" if args.storage == "offload" else None
-    if args.mode == "mechanism":
+        base_n, base_toks, stats_mode = 1, 16, ("full" if args.storage == "offload" else None)
+    elif args.mode == "mechanism":
         if args.storage != "offload":
             raise ValueError("mechanism mode is defined only for physical offload")
-        return 20, 256, "full"
-    count = 50 if args.storage == "hbm" else 20
-    return count, 256, "minimum" if args.storage == "offload" else None
+        base_n, base_toks, stats_mode = 20, 256, "full"
+    else:
+        base_n = 50 if args.storage == "hbm" else 20
+        base_toks = 256
+        stats_mode = "minimum" if args.storage == "offload" else None
+
+    custom_subset = False
+    n_prompts = base_n
+    max_new_tokens = base_toks
+    if args.n_prompts is not None:
+        if args.n_prompts < 1 or args.n_prompts > 50:
+            raise ValueError("--n-prompts must be in [1, 50]")
+        n_prompts = int(args.n_prompts)
+        if n_prompts != base_n:
+            custom_subset = True
+    if args.max_new_tokens is not None:
+        if args.max_new_tokens < 1:
+            raise ValueError("--max-new-tokens must be positive")
+        max_new_tokens = int(args.max_new_tokens)
+        if max_new_tokens != base_toks:
+            custom_subset = True
+    return n_prompts, max_new_tokens, stats_mode, custom_subset
 
 
 def file_sha(path: Path) -> str:
@@ -95,8 +126,21 @@ def main() -> int:
     if args.method in ("acceptmoe", "acceptmoe-no-pruning", "acceptmoe-fixed"):
         if not args.accept_rates:
             raise SystemExit(f"{args.method} requires --accept-rates")
-    if args.storage == "offload" and args.capacity != 48 and args.mode != "smoke":
-        raise SystemExit("paper offload protocol requires --capacity 48")
+    if args.storage == "offload" and args.capacity <= 0:
+        raise SystemExit("--capacity must be positive")
+    paper_capacity_match = (
+        args.capacity == 48 if args.storage == "offload" else None
+    )
+    if (
+        args.storage == "offload"
+        and args.capacity != 48
+        and args.mode != "smoke"
+        and not args.allow_nonpaper_gpu
+    ):
+        raise SystemExit(
+            "paper offload protocol requires --capacity 48 "
+            "(pass --allow-nonpaper-gpu to benchmark custom capacities)"
+        )
     hardware = runtime.hardware_snapshot(args.gpu)
     hardware_gate = runtime.hardware_gate(
         hardware, storage=args.storage, formal=formal,
@@ -110,7 +154,13 @@ def main() -> int:
         )
     if not hardware_gate["pass"]:
         raise SystemExit("hardware gate failed: " + str(hardware_gate["checks"]))
-    n_prompts, max_new_tokens, stats_mode = protocol(args)
+    n_prompts, max_new_tokens, stats_mode, custom_subset = protocol(args)
+    if formal and custom_subset:
+        print(
+            f"warning: custom subset ({n_prompts} prompts x {max_new_tokens} tokens); "
+            "stamped custom_subset=true (not paper-protocol-certified)",
+            file=sys.stderr,
+        )
     prompts, warmup = runtime.load_frozen_prompts(args.prompts, args.task)
     selected = prompts[:n_prompts]
     result = {
@@ -127,6 +177,7 @@ def main() -> int:
             "tree": runtime.TREE,
             "n_prompts": n_prompts,
             "max_new_tokens": max_new_tokens,
+            "custom_subset": custom_subset,
             "ignore_eos": True,
             "warmup": "dedicated official document 50",
             "fresh_server": True,
@@ -134,6 +185,7 @@ def main() -> int:
                 "pooled" if args.storage == "hbm" else "median"
             ),
             "capacity": args.capacity if args.storage == "offload" else None,
+            "paper_capacity_match": paper_capacity_match,
             "stats_mode": stats_mode,
             "budget_b0": budget,
             "max_total_tokens": (

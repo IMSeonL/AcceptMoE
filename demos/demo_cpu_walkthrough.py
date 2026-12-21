@@ -29,8 +29,9 @@ from moe_budget.selector import (  # noqa: E402
     select_experts,
 )
 
-# Typical depth distribution of a 64-node, depth-5, top-10 EAGLE-3 tree.
-DEPTH_COUNTS = {0: 1, 1: 10, 2: 14, 3: 15, 4: 13, 5: 11}
+# Depth distribution of a 64-node, depth-5 EAGLE-3 tree consistent with the
+# frozen Qwen3-Instruct calibration bound (p_hat_1 = 0.1576 => E[N_1] <= 6.35).
+DEPTH_COUNTS = {0: 1, 1: 6, 2: 14, 3: 16, 4: 14, 5: 13}
 
 
 def make_synthetic_block(
@@ -169,7 +170,15 @@ def main() -> int:
     finally:
         physical_residency._STATE = None
 
-    print(f"\n=== AcceptMoE Zero-GPU Walkthrough ({args.steps} blocks, E={E}, k={k}, X={X}, 64-node tree) ===")
+    print(
+        f"\n=== AcceptMoE Zero-GPU Educational Walkthrough "
+        f"(synthetic 64-node router logits, {args.steps} blocks, "
+        f"E={E}, k={k}, X={X}) ==="
+    )
+    print(
+        "Note: CPU-only simulation using frozen Qwen3-Instruct calibration "
+        "rates; no LLM weights are loaded."
+    )
     print(f"{'Method':28s} | {'Mean |S|':>8s} | {'Total Misses':>12s} | {'Est. H2D (MiB)':>14s} | {'Hit Rate':>8s}")
     print("-" * 82)
     for name, stats in history.items():

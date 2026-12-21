@@ -29,7 +29,7 @@ Both panes replay timestamped streamed text chunks from live SGLang `0.5.12.post
 
 - **Setup:** `Qwen3-30B-A3B-Instruct-2507` + EAGLE-3 draft (`SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex`, tree 5/10/64), greedy decoding, batch size 1, 256 new tokens, same prompt on both sides.
 - **Hardware:** 1× RTX 5090 32 GB with physical CPU-pinned expert offloading, $X{=}48$ of 128 experts resident per layer, eager mode (no CUDA graphs). The two servers were recorded **serially on the same GPU** (baseline stopped before AcceptMoE started) to avoid GPU memory and PCIe contention.
-- **This single prompt:** Standard SD **22.18 tok/s** (256 tok in 11.54 s) vs. AcceptMoE **49.35 tok/s** (256 tok in 5.19 s), a **2.23×** speedup. For comparison, the paper's 12-pair mean is **2.06×** (range `1.54×–2.99×`). One prompt is an illustration, not a benchmark; use `scripts/reproduction/run_speed.py` for the 20-prompt paper protocol.
+- **This single prompt:** Standard SD **22.18 tok/s** (256 tok in 11.54 s) vs. AcceptMoE **49.35 tok/s** (256 tok in 5.19 s), a **2.23×** speedup. For comparison, the paper's 12-pair mean is **2.06×** (range `1.54×–2.99×`). One prompt is an illustration, not a benchmark; use Path B below for multi-prompt benchmarking.
 - **Outputs differ:** AcceptMoE verifies drafts against a reduced expert set, so its greedy continuation diverges from Standard SD after a few lines (accuracy cost: see [Headline Results](#headline-results)). Both panes stop at the 256-token cap, before the function body is complete.
 - **Raw traces:** [`assets/traces/demo_baseline_trace.json`](assets/traces/demo_baseline_trace.json) and [`assets/traces/demo_acceptmoe_trace.json`](assets/traces/demo_acceptmoe_trace.json). Regenerate the GIF with `python demos/record_side_by_side_demo.py render --baseline assets/traces/demo_baseline_trace.json --acceptmoe assets/traces/demo_acceptmoe_trace.json --speed-scale 1.0 --fps 10 --out assets/demo_5090_side_by_side.gif`.
 
@@ -91,11 +91,20 @@ Evaluated across **12 model–task pairs** (Qwen3-30B-A3B-Instruct, Qwen3-Coder-
 
 ---
 
-## Quickstart
+## Quickstart: Two Separate Workflows
 
-### 1. Zero-GPU Verification, Walkthrough & Figure Reproduction (~15 seconds)
+This repository intentionally separates **zero-GPU verification / archived figure replotting (Path A)** from **live GPU LLM benchmarking and full paper reproduction (Path B)**:
 
-No GPU or model weights required:
+| Workflow | Needs GPU & LLM Weights? | What It Actually Runs | Entry Point |
+|---|---|---|---|
+| **Path A — Zero-GPU Self-Check & Archived Replot** | **No** (~15 s on CPU) | Unit & regression tests, arithmetic audit of archived snapshots in `data/reported/`, synthetic 64-node router walkthrough, and replotting Figures 2–4 from `data/reported/`. | `bash demos/run_demo.sh` |
+| **Path B — Live GPU Experiments -> Aggregate -> Plot** | **Yes** (Linux + CUDA + SGLang + model weights) | Boots real SGLang `0.5.12.post1` servers, runs live throughput/H2D/accuracy benchmarks, aggregates raw cells into paper-schema JSONs, and plots **newly reproduced** figures. | `scripts/reproduction/run_experiments.py` |
+
+---
+
+### Path A — Zero-GPU Verification & Archived Figure Reproduction (~15 s, CPU only)
+
+> **Transparency note:** Path A **does not load any LLM weights and does not run GPU inference**. It validates code invariants on CPU, verifies the headline arithmetic of our archived snapshots (`data/reported/`), runs a synthetic router simulation to illustrate Eqs. (1)–(7), and replots Figures 2–4 directly from `data/reported/`.
 
 ```bash
 git clone https://github.com/IMSeonL/AcceptMoE.git
@@ -106,53 +115,145 @@ pip install -e ".[viz,dev]"
 bash demos/run_demo.sh
 ```
 
-This one-click script runs:
-1. All unit & regression tests (`pytest tests/` — selector math, anchor & $|S|\ge k$ invariants, LRU wave packing, Triton/adapter contracts, O(1) incremental telemetry, SGLang 0.5.12 AR observer);
-2. Exact headline recomputation (`scripts/reproduction/check_reported.py`) from `data/reported/`;
-3. A **zero-GPU visual walkthrough** (`demos/demo_cpu_walkthrough.py`) showing activated-expert shrinkage, H2D savings, and cache-hit gains across 12 verification steps using our real frozen Qwen3 calibration table;
-4. **One-click data-chart regeneration** (`scripts/figures/plot_all_figures.py`) producing paper Figures 2–4 and the Eq. (7) pruning schematic (PDF + PNG) directly from `data/reported/` (the Figure 1 overview diagram `assets/algo1.png` is a static schematic).
+`demos/run_demo.sh` executes four CPU-only stages into `outputs/demo/`:
+1. **Unit & regression tests (CPU):** `pytest -q tests/` + Harmony canonical final-answer regression suite (`scripts/engine_sglang/harmony_tasks/test_canonical_final.py`).
+2. **Archived headline arithmetic verification:** `scripts/reproduction/check_reported.py` recomputes every headline ratio and accuracy delta from `data/reported/`.
+3. **Synthetic router walkthrough:** `demos/demo_cpu_walkthrough.py` feeds synthetic 64-node router logits (tree depth counts `{0:1, 1:6, 2:14, 3:16, 4:14, 5:13}`) through our real `moe_budget` selector and `expert_offload` LRU slot cache using the frozen Qwen3-Instruct calibration table.
+4. **Archived figure replotting:** `scripts/figures/plot_all_figures.py --data-dir data/reported` regenerates Paper Figures 2–4 and the Eq. (7) pruning schematic (`assets/algo1.png` is a static overview schematic).
 
 <p align="center">
-  <img src="assets/demo_cpu_walkthrough.png" alt="Zero-GPU Visual Walkthrough" width="95%">
+  <img src="assets/demo_cpu_walkthrough.png" alt="Zero-GPU Synthetic Router Walkthrough" width="95%">
 </p>
 
-### 2. Single-GPU Serving Setup (SGLang `0.5.12.post1`)
+---
 
-Install the tested CUDA stack from `requirements-tested.txt`, then install our minimal source-native HBM hooks into your SGLang virtual environment (override the interpreter via `ACCEPTMOE_SGLANG_PYTHON=/path/to/python` if needed):
+### Path B — Running Formal GPU Experiments & Plotting Reproduced Results
+
+#### B.1 Prerequisites & Environment
+
+- **Operating System & Sandbox:** Linux (`x86_64`), NVIDIA CUDA `13.0`, and **`bubblewrap`** (`bwrap`, required for sandboxed HumanEval / MBPP code execution in `run_accuracy.py`; install via `sudo apt install bubblewrap`).
+- **Python Environment & SGLang Hook:** Install the tested CUDA stack recorded in [`requirements-tested.txt`](requirements-tested.txt) (`sglang==0.5.12.post1`, `torch==2.11.0+cu130`, `transformers==5.6.0`, `lm-eval==0.4.12`, `openai-harmony==0.0.4`, `math-verify==0.9.0`), install this repository, and apply the idempotent source-native HBM hook:
+
+  ```bash
+  pip install -e ".[viz,dev]"
+  # Override ACCEPTMOE_SGLANG_PYTHON if SGLang lives in a separate virtualenv:
+  ACCEPTMOE_SGLANG_PYTHON=/path/to/sglang-venv/bin/python \
+    bash patches/SGLang/source_native/apply.sh
+  ```
+
+- **Target & EAGLE-3 Draft Models (HuggingFace IDs):**
+
+  | Family (`--family`) | Target Model (HuggingFace) | EAGLE-3 Draft Model (HuggingFace) | Frozen Calibration Table |
+  |---|---|---|---|
+  | `instruct` | `Qwen/Qwen3-30B-A3B-Instruct-2507` | `lmsys/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex` | `data/calibration/qwen3_instruct_tree_5_10_64.json` |
+  | `coder` | `Qwen/Qwen3-Coder-30B-A3B-Instruct` | `lmsys/SGLang-EAGLE3-Qwen3-Coder-30B-A3B-Instruct-SpecForge` | `data/calibration/qwen3_coder_tree_5_10_64.json` |
+  | `gptoss` | `openai/gpt-oss-120b` | `lmsys/EAGLE3-gpt-oss-120b-bf16` | `data/calibration/gptoss_tree_5_10_64.json` |
+
+- **Hardware & VRAM Requirements:**
+
+  | Paper Evidence | Paper GPU (Certified) | Minimum VRAM & Notes | Running on Other GPUs (RTX 4090 / 3090 / A100 / H100) |
+  |---|---|---|---|
+  | **Fig. 2 (HBM Speed)** | 1× RTX PRO 6000 Blackwell (96 GB) | ~70 GB (Qwen3 BF16) / ~75 GB (GPT-OSS MXFP4) | Pass `--allow-nonpaper-gpu` (stamped `paper_hardware_match=false`). |
+  | **Fig. 3, Table 2, Fig. 4(a,c,d) (Physical Offload)** | 1× RTX 5090 (32 GB, $X{=}48$) | 32 GB at $X{=}48$ (GPT-OSS peak `28.60 GiB`) | Pass `--allow-nonpaper-gpu` and tune `--capacity` (e.g., `--capacity 24` or `32` on 24 GB RTX 3090/4090; stamped `paper_capacity_match=false`). |
+  | **Table 1 & Fig. 4(b) (Full-Residency Accuracy)** | 1× H200 NVL (141 GB) | 80 GB+ (Qwen3 / GPT-OSS full residency) | Pass `--allow-nonpaper-gpu` (uses exact same prompts & grading). |
+
+#### B.2 5-Minute Single-GPU Live Speed & H2D Benchmark (`quick-compare`)
+
+Run `Standard SD` and `AcceptMoE` sequentially on a single GPU (default: 5 frozen HumanEval prompts × 256 tokens, physical offloading), print live throughput speedup + H2D reduction + cache-hit gains, and render `quick_compare.{pdf,png}`:
 
 ```bash
-bash patches/SGLang/source_native/apply.sh
+python scripts/reproduction/run_experiments.py \
+  --suite quick-compare \
+  --storage offload \
+  --family instruct \
+  --instruct-model /path/to/Qwen3-30B-A3B-Instruct-2507 \
+  --instruct-draft /path/to/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex \
+  --server-python /path/to/sglang-venv/bin/python \
+  --gpu 0 --capacity 48 --allow-nonpaper-gpu \
+  --out-dir outputs/quick_compare \
+  --aggregate-and-plot
 ```
 
-Run a one-click live GPU smoke test (physical offload or HBM):
+*(Swap `--storage hbm` on an 80 GB+ GPU to benchmark full-residency HBM throughput instead. Add `--n-prompts 20` to run the full 20-prompt offload prompt set.)*
+
+#### B.3 Full Paper Experiment Matrix -> Aggregate -> Plot Reproduced Figures
+
+Create a local `models.json` manifest (keep outside git):
+
+```json
+{
+  "instruct": {
+    "model": "/path/to/Qwen3-30B-A3B-Instruct-2507",
+    "draft": "/path/to/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex"
+  },
+  "coder": {
+    "model": "/path/to/Qwen3-Coder-30B-A3B-Instruct",
+    "draft": "/path/to/SGLang-EAGLE3-Qwen3-Coder-30B-A3B-Instruct-SpecForge"
+  },
+  "gptoss": {
+    "model": "/path/to/gpt-oss-120b",
+    "draft": "/path/to/EAGLE3-gpt-oss-120b-bf16"
+  }
+}
+```
+
+Then run any suite with automatic checkpoint resume (passed cells are skipped unless `--overwrite` is given), aggregate raw cells into paper-schema JSONs, and plot from your **own reproduced data**:
 
 ```bash
-MODEL=/path/to/Qwen3-30B-A3B-Instruct-2507 \
-DRAFT=/path/to/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex \
-STORAGE=offload \
-bash demos/run_demo.sh
+# 1. Run one or more paper suites (add --allow-nonpaper-gpu outside paper GPUs):
+#    Available suites: hbm-speed | offload-speed | offload-mechanism | main-accuracy | budget-sweep
+python scripts/reproduction/run_experiments.py \
+  --suite offload-speed \
+  --models-manifest models.json \
+  --server-python /path/to/sglang-venv/bin/python \
+  --gpu 0 --capacity 48 \
+  --out-dir outputs/reproduced/offload
+
+python scripts/reproduction/run_experiments.py \
+  --suite offload-mechanism \
+  --models-manifest models.json \
+  --server-python /path/to/sglang-venv/bin/python \
+  --gpu 0 --capacity 48 \
+  --out-dir outputs/reproduced/offload
+
+# 2. Aggregate raw cells into paper-schema JSONs (use --allow-partial for subsets):
+python scripts/reproduction/aggregate_results.py \
+  --cells-dir outputs/reproduced/offload/cells \
+  --out-dir outputs/reproduced/offload/aggregated \
+  --allow-partial
+
+# 3. Plot figures and compute summary metrics strictly from YOUR reproduced JSONs:
+python scripts/figures/plot_all_figures.py \
+  --data-dir outputs/reproduced/offload/aggregated \
+  --out outputs/reproduced/offload/figures
+
+python scripts/reproduction/check_reported.py \
+  --data-dir outputs/reproduced/offload/aggregated
 ```
 
-### 3. Reproducing Paper Throughput & Accuracy Cells
+*(Pass `--aggregate-and-plot` directly to `run_experiments.py` to run steps 1–3 automatically in one command; pass `--dry-run` to inspect the full command schedule without launching servers.)*
 
-- **Full-residency HBM throughput (RTX PRO 6000 Blackwell, or pass `--allow-nonpaper-gpu` on any GPU):**
+<details>
+<summary><strong>Single-cell low-level commands (<code>run_speed.py</code> &amp; <code>run_accuracy.py</code>)</strong></summary>
+
+- **Full-residency HBM throughput cell:**
   ```bash
   python scripts/reproduction/run_speed.py \
     --storage hbm --mode formal --family instruct --method acceptmoe --task humaneval \
-    --model /path/to/target --draft /path/to/eagle3 \
+    --repetition 1 --model /path/to/target --draft /path/to/eagle3 \
     --accept-rates data/calibration/qwen3_instruct_tree_5_10_64.json \
     --prompts data/prompts/qwen_speed_prompts.json \
-    --output outputs/hbm_instruct_humaneval.json
+    --output outputs/hbm_instruct_humaneval_rep1.json
   ```
-- **Physical CPU-pinned offload throughput & H2D traffic (RTX 5090 32 GB, $X{=}48$):**
+- **Physical CPU-pinned offload throughput & H2D mechanism cells:**
   ```bash
   # Timed throughput (stats_mode=minimum):
   python scripts/reproduction/run_speed.py \
     --storage offload --mode formal --family coder --method acceptmoe --task humaneval \
-    --capacity 48 --model /path/to/target --draft /path/to/eagle3 \
+    --repetition 1 --capacity 48 --model /path/to/target --draft /path/to/eagle3 \
     --accept-rates data/calibration/qwen3_coder_tree_5_10_64.json \
     --prompts data/prompts/qwen_speed_prompts.json \
-    --output outputs/offload_coder_humaneval_speed.json
+    --output outputs/offload_coder_humaneval_speed_rep1.json
 
   # H2D traffic, cache hit rate & fetch-stall share (stats_mode=full):
   python scripts/reproduction/run_speed.py \
@@ -162,8 +263,7 @@ bash demos/run_demo.sh
     --prompts data/prompts/qwen_speed_prompts.json \
     --output outputs/offload_coder_humaneval_mech.json
   ```
-  *(Each `run_speed.py` invocation executes one fresh-server repetition; pass `--repetition 1|2|3` and pool tokens/wall time for HBM or take the median across 3 repetitions for physical offload.)*
-- **Full-split accuracy & fixed-budget sweeps** (pass `--allow-nonpaper-gpu` when running outside H200 / RTX PRO 6000 / RTX 5090):
+- **Full-split accuracy & fixed-budget sweeps:**
   ```bash
   # Full-residency accuracy (or pass --method acceptmoe-fixed --budget 27 for Fig. 4b sweeps):
   python scripts/reproduction/run_accuracy.py \
@@ -172,17 +272,19 @@ bash demos/run_demo.sh
     --accept-rates data/calibration/qwen3_instruct_tree_5_10_64.json \
     --output outputs/acc_hbm_instruct_humaneval.json
 
-  # Offload accuracy (--offload-mode physical | shadow | transport-elided):
+  # Offload accuracy (--offload-mode physical | shadow | transport-elided;
+  # supports --method standard | acceptmoe-no-pruning | acceptmoe):
   python scripts/reproduction/run_accuracy.py \
     --storage offload --offload-mode shadow --mode formal --family instruct --method acceptmoe \
     --task humaneval --model /path/to/target --draft /path/to/eagle3 \
     --accept-rates data/calibration/qwen3_instruct_tree_5_10_64.json \
     --output outputs/acc_offload_instruct_humaneval.json
   ```
+</details>
 
 > **Physical-speed safety gate:** `run_speed.py` strictly enforces `master_device="cpu"` and `source="slot_cache"`. The accuracy-only offload modes (`shadow` for Qwen H200 and `transport-elided` for GPT-OSS B6000) are available exclusively in `run_accuracy.py` and rejected by `run_speed.py`. See [docs/PROVENANCE.md](docs/PROVENANCE.md) for the complete hardware, parity, and protocol matrix, and [docs/EXTENDED_RESULTS.md](docs/EXTENDED_RESULTS.md) for extended ablations (component ladder, sampling/IFEval, $X$/$N$/batch sweeps, and sizing-rule comparisons).
 
-### 4. Recording a Live Side-by-Side Speed Comparison GIF (1× RTX 5090)
+#### B.4 Recording a Live Side-by-Side Speed Comparison GIF (1× RTX 5090)
 
 To avoid GPU memory and PCIe contention on a single 32 GB RTX 5090, launch each offload server sequentially (via `scripts/reproduction/runtime.py::boot_physical` or `scripts/engine_sglang/launch_sglang_eagle_offload_server.py` with `--disable-cuda-graph --disable-piecewise-cuda-graph`), record timestamped streamed chunks plus final server usage records, and synchronize both live traces at `t=0` (`1.0×` real-time):
 
@@ -231,20 +333,20 @@ AcceptMoE/
 │   ├── calibration/            # Frozen depth-indexed commitment tables (3 targets, tree 5/10/64)
 │   ├── prompts/                # SHA-256 pinned speed prompts (Qwen & GPT-OSS)
 │   ├── protocol/               # Hash-pinned GPT-OSS Harmony Jinja template
-│   └── reported/               # Paper result snapshots (main, ablations, HBM, offload, sweep, B0)
+│   └── reported/               # Archived paper result snapshots (main, ablations, HBM, offload, sweep, B0)
 ├── scripts/
 │   ├── engine_sglang/          # Server launchers, Harmony tasks, bubblewrap code sandbox
-│   ├── reproduction/           # check_reported.py, run_speed.py, run_accuracy.py, audit_artifact.py
-│   └── figures/                # plot_all_figures.py (regenerates Figures 2–4 & pruning schematic)
+│   ├── reproduction/           # run_experiments.py, aggregate_results.py, run_speed.py, run_accuracy.py, check_reported.py, audit_artifact.py
+│   └── figures/                # plot_all_figures.py (--data-dir supports archived or reproduced JSONs)
 ├── demos/
-│   ├── run_demo.sh             # One-click Tier 0 (CPU) & Tier 1 (GPU) runner
-│   ├── demo_cpu_walkthrough.py # Zero-GPU visual walkthrough
+│   ├── run_demo.sh             # Path A: zero-GPU self-check, synthetic walkthrough & archived replot
+│   ├── demo_cpu_walkthrough.py # Synthetic 64-node router educational walkthrough (CPU only)
 │   └── record_side_by_side_demo.py  # Live single-GPU SGLang trace recorder & 1.0x split-screen GIF renderer
 ├── docs/
 │   ├── PROVENANCE.md           # Full hardware, execution-mode, parity, and scoring provenance
 │   └── EXTENDED_RESULTS.md     # Component ladder, sampling/IFEval, X/N/batch & sizing ablations
 ├── assets/                     # Paper overview, throughput, ablation, and walkthrough figures
-└── tests/                      # Unit, regression, telemetry, AR-observer, and CUDA H2D tests
+└── tests/                      # Unit, regression, pipeline, telemetry, AR-observer, and CUDA H2D/Triton tests
 ```
 
 ---

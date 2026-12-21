@@ -157,29 +157,29 @@ def apply(
         keep_list = sorted(
             set(torch.topk(router_logits, top_k, dim=-1).indices.reshape(-1).tolist())
         )
+    ids = torch.topk(router_logits, top_k, dim=-1).indices
+    counts_list = torch.bincount(
+        ids.reshape(-1), minlength=num_experts
+    ).cpu().tolist()
     missing = [expert for expert in keep_list if expert not in resident]
     if _STATE["rank"] == "demand":
         if demand is None:
             raise RuntimeError("demand-ranked residency pruning lacks demand scores")
-        scores = demand.detach().float().cpu()
-        missing.sort(key=lambda expert: (float(scores[expert]), expert))
+        scores_list = demand.detach().float().cpu().tolist()
+        missing.sort(key=lambda expert: (float(scores_list[expert]), expert))
     else:
-        ids = torch.topk(router_logits, top_k, dim=-1).indices
-        counts = torch.bincount(ids.reshape(-1), minlength=num_experts)
-        missing.sort(key=lambda expert: (int(counts[expert]), expert))
+        missing.sort(key=lambda expert: (int(counts_list[expert]), expert))
 
-    ids = torch.topk(router_logits, top_k, dim=-1).indices
-    counts = torch.bincount(ids.reshape(-1), minlength=num_experts)
     keep_set = set(keep_list)
     allowance = sum(
-        int(counts[expert])
-        for expert in torch.unique(ids).tolist()
-        if expert not in keep_set
+        counts_list[expert]
+        for expert in range(num_experts)
+        if counts_list[expert] > 0 and expert not in keep_set
     )
     allowed_by_mass = 0
     cumulative = 0
     for expert in missing:
-        cumulative += int(counts[expert])
+        cumulative += counts_list[expert]
         if cumulative > allowance:
             break
         allowed_by_mass += 1

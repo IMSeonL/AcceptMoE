@@ -49,7 +49,9 @@ REQUIRED_FILES = [
     "demos/demo_cpu_walkthrough.py",
     "demos/record_side_by_side_demo.py",
     "scripts/figures/plot_all_figures.py",
+    "scripts/reproduction/aggregate_results.py",
     "scripts/reproduction/check_reported.py",
+    "scripts/reproduction/run_experiments.py",
     "docs/PROVENANCE.md",
     "docs/EXTENDED_RESULTS.md",
 ]

@@ -151,11 +151,11 @@ def main() -> int:
         if not args.accept_rates:
             raise SystemExit(f"{args.method} requires --accept-rates")
     if args.storage == "offload" and args.method not in (
-        "acceptmoe", "acceptmoe-no-pruning"
+        "standard", "acceptmoe", "acceptmoe-no-pruning"
     ):
         raise SystemExit(
-            "paper offload accuracy contains only AcceptMoE with and "
-            "without pruning"
+            "offload accuracy supports standard, acceptmoe, and "
+            "acceptmoe-no-pruning"
         )
     if args.storage == "offload" and args.offload_mode == "transport-elided" and args.family != "gptoss":
         raise SystemExit("--offload-mode transport-elided is supported for gptoss only")
