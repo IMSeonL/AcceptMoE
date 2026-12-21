@@ -16,7 +16,7 @@ Example (single-GPU quick live comparison):
     --suite quick-compare --storage offload --family instruct \\
     --instruct-model /path/to/Qwen3-30B-A3B-Instruct-2507 \\
     --instruct-draft /path/to/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex \\
-    --gpu 0 --capacity 48 --allow-nonpaper-gpu \\
+    --gpu 0 --capacity 48 \\
     --out-dir outputs/quick_compare --aggregate-and-plot
 """
 from __future__ import annotations
@@ -155,7 +155,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--mem-fraction", type=float, default=0.85)
     parser.add_argument("--server-python", default=sys.executable)
     parser.add_argument("--lmeval-python", default=sys.executable)
-    parser.add_argument("--allow-nonpaper-gpu", action="store_true")
+    parser.add_argument(
+        "--strict-paper-hardware",
+        action="store_true",
+        help="Fail closed unless running on the exact paper GPU model.",
+    )
+    parser.add_argument(
+        "--allow-nonpaper-gpu",
+        action="store_true",
+        help="Deprecated no-op (any CUDA GPU is allowed by default).",
+    )
     parser.add_argument(
         "--out-dir",
         type=Path,
@@ -252,8 +261,8 @@ def _speed_cmd(
         cmd += ["--n-prompts", str(n_prompts)]
     if max_new_tokens is not None:
         cmd += ["--max-new-tokens", str(max_new_tokens)]
-    if args.allow_nonpaper_gpu:
-        cmd += ["--allow-nonpaper-gpu"]
+    if args.strict_paper_hardware and not args.allow_nonpaper_gpu:
+        cmd += ["--strict-paper-hardware"]
     return cmd
 
 
@@ -292,8 +301,8 @@ def _accuracy_cmd(
         cmd += ["--accept-rates", str(CALIBRATION_PATHS[family])]
     if budget is not None:
         cmd += ["--budget", str(budget)]
-    if args.allow_nonpaper_gpu:
-        cmd += ["--allow-nonpaper-gpu"]
+    if args.strict_paper_hardware and not args.allow_nonpaper_gpu:
+        cmd += ["--strict-paper-hardware"]
     return cmd
 
 

@@ -57,9 +57,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--server-python", default=sys.executable)
     parser.add_argument("--mem-fraction", type=float, default=0.85)
     parser.add_argument(
+        "--strict-paper-hardware", action="store_true",
+        help="fail closed unless running on the exact paper GPU model (and "
+             "capacity=48 for non-smoke offload); by default any CUDA GPU and "
+             "positive capacity are allowed and stamped in the output JSON",
+    )
+    parser.add_argument(
         "--allow-nonpaper-gpu", action="store_true",
-        help="run the full protocol on non-paper hardware; the result is "
-             "stamped paper_hardware_match=false and is not paper-certified",
+        help="deprecated no-op (any CUDA GPU is now allowed by default unless "
+             "--strict-paper-hardware is set)",
     )
     return parser.parse_args()
 
@@ -128,6 +134,7 @@ def main() -> int:
             raise SystemExit(f"{args.method} requires --accept-rates")
     if args.storage == "offload" and args.capacity <= 0:
         raise SystemExit("--capacity must be positive")
+    strict_hw = bool(args.strict_paper_hardware and not args.allow_nonpaper_gpu)
     paper_capacity_match = (
         args.capacity == 48 if args.storage == "offload" else None
     )
@@ -135,21 +142,22 @@ def main() -> int:
         args.storage == "offload"
         and args.capacity != 48
         and args.mode != "smoke"
-        and not args.allow_nonpaper_gpu
+        and strict_hw
     ):
         raise SystemExit(
-            "paper offload protocol requires --capacity 48 "
-            "(pass --allow-nonpaper-gpu to benchmark custom capacities)"
+            "strict paper offload protocol requires --capacity 48 "
+            "(omit --strict-paper-hardware to benchmark custom capacities)"
         )
     hardware = runtime.hardware_snapshot(args.gpu)
     hardware_gate = runtime.hardware_gate(
         hardware, storage=args.storage, formal=formal,
-        allow_nonpaper=args.allow_nonpaper_gpu,
+        strict_hardware=strict_hw,
     )
-    if formal and args.allow_nonpaper_gpu:
+    if formal and not hardware_gate["paper_hardware_match"] and hardware_gate["pass"]:
         print(
-            "warning: --allow-nonpaper-gpu set; results are not "
-            "paper-hardware-certified",
+            f"note: running on {hardware.get('name') or 'unknown GPU'} "
+            f"(paper reference: {hardware_gate['expected']['name_contains']}); "
+            "stamped paper_hardware_match=false",
             file=sys.stderr,
         )
     if not hardware_gate["pass"]:

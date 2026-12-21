@@ -847,7 +847,8 @@ def hardware_snapshot(gpu: str) -> dict[str, Any]:
 
 def hardware_gate(
     snapshot: dict[str, Any], *, storage: str, formal: bool,
-    allow_nonpaper: bool = False
+    allow_nonpaper: bool = True,
+    strict_hardware: bool = False,
 ) -> dict[str, Any]:
     expected = PAPER_HARDWARE[storage]
     checks = {
@@ -861,12 +862,12 @@ def hardware_gate(
         ),
     }
     match = all(checks.values())
-    strict = formal and not allow_nonpaper
+    strict = formal and (strict_hardware or not allow_nonpaper)
     return {
         "pass": match if strict else checks["gpu_query_available"],
         "paper_hardware_match": match,
         "formal_requires_match": strict,
-        "allow_nonpaper": allow_nonpaper,
+        "allow_nonpaper": not strict,
         "checks": checks,
         "observed": snapshot,
         "expected": expected,

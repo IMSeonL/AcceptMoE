@@ -149,13 +149,15 @@ bash demos/run_demo.sh
   | `coder` | `Qwen/Qwen3-Coder-30B-A3B-Instruct` | `lmsys/SGLang-EAGLE3-Qwen3-Coder-30B-A3B-Instruct-SpecForge` | `data/calibration/qwen3_coder_tree_5_10_64.json` |
   | `gptoss` | `openai/gpt-oss-120b` | `lmsys/EAGLE3-gpt-oss-120b-bf16` | `data/calibration/gptoss_tree_5_10_64.json` |
 
-- **Hardware & VRAM Requirements:**
+- **VRAM Requirements & Reference Hardware:** Any NVIDIA CUDA GPU with sufficient VRAM can run these experiments. Exact throughput and speedups depend on GPU memory bandwidth, compute, and PCIe bandwidth (while task accuracy stays closely aligned modulo minor kernel-level numerical variance).
 
-  | Paper Evidence | Paper GPU (Certified) | Minimum VRAM & Notes | Running on Other GPUs (RTX 4090 / 3090 / A100 / H100) |
-  |---|---|---|---|
-  | **Fig. 2 (HBM Speed)** | 1× RTX PRO 6000 Blackwell (96 GB) | ~70 GB (Qwen3 BF16) / ~75 GB (GPT-OSS MXFP4) | Pass `--allow-nonpaper-gpu` (stamped `paper_hardware_match=false`). |
-  | **Fig. 3, Table 2, Fig. 4(a,c,d) (Physical Offload)** | 1× RTX 5090 (32 GB, $X{=}48$) | 32 GB at $X{=}48$ (GPT-OSS peak `28.60 GiB`) | Pass `--allow-nonpaper-gpu` and tune `--capacity` (e.g., `--capacity 24` or `32` on 24 GB RTX 3090/4090; stamped `paper_capacity_match=false`). |
-  | **Table 1 & Fig. 4(b) (Full-Residency Accuracy)** | 1× H200 NVL (141 GB) | 80 GB+ (Qwen3 / GPT-OSS full residency) | Pass `--allow-nonpaper-gpu` (uses exact same prompts & grading). |
+  | Workload | Required GPU VRAM | Notes & Paper Reference Hardware |
+  |---|---|---|
+  | **Full-Residency HBM Speed (Fig. 2)** | ≥ 80 GB single GPU (~70 GB Qwen3 BF16; ~75 GB GPT-OSS MXFP4) | Any 80 GB+ GPU (e.g., A100 80 GB, H100, H200, RTX PRO 6000). *Paper reference:* 1× RTX PRO 6000 Blackwell (96 GB). |
+  | **Physical Expert Offloading (Fig. 3, Table 2, Fig. 4a/c/d)** | ≥ 24–32 GB single GPU (32 GB fits $X{=}48$; GPT-OSS peak `28.60 GiB`) | Any 24–32 GB+ GPU (e.g., RTX 3090/4090/5090, A6000, L40S). On 24 GB GPUs, lower `--capacity` (e.g., `24` or `32`). GPT-OSS native packed-MXFP4 offloading was validated on Blackwell SM120. *Paper reference:* 1× RTX 5090 (32 GB, PCIe Gen5 x16). |
+  | **Full-Residency Accuracy (Table 1, Fig. 4b)** | ≥ 80 GB single GPU | Identical frozen prompts and grading across GPUs. *Paper reference:* 1× H200 NVL (141 GB). |
+
+  *(Scripts run on any CUDA GPU by default and record the observed GPU model and `paper_hardware_match` in each output JSON; pass `--strict-paper-hardware` only if you want scripts to fail closed outside the exact paper GPUs.)*
 
 #### B.2 5-Minute Single-GPU Live Speed & H2D Benchmark (`quick-compare`)
 
@@ -169,7 +171,7 @@ python scripts/reproduction/run_experiments.py \
   --instruct-model /path/to/Qwen3-30B-A3B-Instruct-2507 \
   --instruct-draft /path/to/SGLang-EAGLE3-Qwen3-30B-A3B-Instruct-2507-SpecForge-Nex \
   --server-python /path/to/sglang-venv/bin/python \
-  --gpu 0 --capacity 48 --allow-nonpaper-gpu \
+  --gpu 0 --capacity 48 \
   --out-dir outputs/quick_compare \
   --aggregate-and-plot
 ```
@@ -200,7 +202,7 @@ Create a local `models.json` manifest (keep outside git):
 Then run any suite with automatic checkpoint resume (passed cells are skipped unless `--overwrite` is given), aggregate raw cells into paper-schema JSONs, and plot from your **own reproduced data**:
 
 ```bash
-# 1. Run one or more paper suites (add --allow-nonpaper-gpu outside paper GPUs):
+# 1. Run one or more paper suites on any NVIDIA GPU meeting the VRAM requirements:
 #    Available suites: hbm-speed | offload-speed | offload-mechanism | main-accuracy | budget-sweep
 python scripts/reproduction/run_experiments.py \
   --suite offload-speed \

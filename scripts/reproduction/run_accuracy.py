@@ -90,9 +90,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--lmeval-python", default=sys.executable)
     parser.add_argument("--mem-fraction", type=float, default=0.85)
     parser.add_argument(
+        "--strict-paper-hardware", action="store_true",
+        help="fail closed unless running on the exact paper GPU model; by "
+             "default any CUDA GPU is allowed and paper_hardware_match is "
+             "recorded in the output JSON",
+    )
+    parser.add_argument(
         "--allow-nonpaper-gpu", action="store_true",
-        help="run the full protocol on non-paper hardware; the result is "
-             "stamped paper_hardware_match=false and is not paper-certified",
+        help="deprecated no-op (any CUDA GPU is now allowed by default unless "
+             "--strict-paper-hardware is set)",
     )
     return parser.parse_args()
 
@@ -215,16 +221,18 @@ def main() -> int:
         hw_key = "hbm"  # RTX PRO 6000 Blackwell 96 GB
     else:
         hw_key = "offload"
+    strict_hw = bool(args.strict_paper_hardware and not args.allow_nonpaper_gpu)
     hardware_gate = runtime.hardware_gate(
         hardware,
         storage=hw_key,
         formal=formal,
-        allow_nonpaper=args.allow_nonpaper_gpu,
+        strict_hardware=strict_hw,
     )
-    if formal and args.allow_nonpaper_gpu:
+    if formal and not hardware_gate["paper_hardware_match"] and hardware_gate["pass"]:
         print(
-            "warning: --allow-nonpaper-gpu set; results are not "
-            "paper-hardware-certified",
+            f"note: running on {hardware.get('name') or 'unknown GPU'} "
+            f"(paper reference: {hardware_gate['expected']['name_contains']}); "
+            "stamped paper_hardware_match=false",
             file=sys.stderr,
         )
     if not hardware_gate["pass"]:

@@ -236,20 +236,31 @@ def test_hardware_gate_paper_certification_and_nonpaper_replication():
         "memory_mib": 81_000,
         "compute_capability": "9.0",
     }
-    strict = runtime.hardware_gate(nonpaper, storage="hbm", formal=True)
-    assert not strict["pass"] and not strict["paper_hardware_match"]
-    relaxed = runtime.hardware_gate(
-        nonpaper, storage="hbm", formal=True, allow_nonpaper=True
+    # Default mode allows any available CUDA GPU while stamping paper_hardware_match=False.
+    default_relaxed = runtime.hardware_gate(nonpaper, storage="hbm", formal=True)
+    assert default_relaxed["pass"] and not default_relaxed["paper_hardware_match"]
+    assert default_relaxed["formal_requires_match"] is False
+    # Strict paper-hardware mode fails closed on non-paper GPUs.
+    strict = runtime.hardware_gate(
+        nonpaper, storage="hbm", formal=True, strict_hardware=True
     )
-    assert relaxed["pass"] and not relaxed["paper_hardware_match"]
-    assert relaxed["formal_requires_match"] is False
+    assert not strict["pass"] and not strict["paper_hardware_match"]
+    assert strict["formal_requires_match"] is True
+    strict_compat = runtime.hardware_gate(
+        nonpaper, storage="hbm", formal=True, allow_nonpaper=False
+    )
+    assert not strict_compat["pass"] and not strict_compat["paper_hardware_match"]
     paper = {
         "available": True,
         "name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
         "memory_mib": 97_887,
         "compute_capability": "12.0",
     }
-    certified = runtime.hardware_gate(paper, storage="hbm", formal=True)
+    certified = runtime.hardware_gate(
+        paper, storage="hbm", formal=True, strict_hardware=True
+    )
     assert certified["pass"] and certified["paper_hardware_match"]
-    smoke = runtime.hardware_gate(nonpaper, storage="offload", formal=False)
+    smoke = runtime.hardware_gate(
+        nonpaper, storage="offload", formal=False, strict_hardware=True
+    )
     assert smoke["pass"] and not smoke["paper_hardware_match"]
